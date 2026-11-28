@@ -172,6 +172,7 @@ class Piobot:
             "tag archive": resolve.tag_archive,
             "tag ball": resolve.tag_ball,
             "tag git": resolve.tag_git,
+            "commit": resolve.commit,
         }.items():
             for dependency in self.dependencies.copy():
                 try:
