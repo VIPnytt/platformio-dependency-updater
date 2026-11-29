@@ -851,17 +851,20 @@ class Resolve:
 
     def _request_commit(self, name: str, option: models.Option) -> CommitResponse | None:
         """
-        Fetch the latest default-branch commit modifying the manifest file for the given dependency option.
+        Fetch the latest eligible default-branch commit modifying the manifest file for the given dependency option.
         """
         path = {
             models.Option.LIB_DEPS: "library.json",
             models.Option.PLATFORM: "platform.json",
             models.Option.PLATFORM_PACKAGES: "package.json",
         }[option]
-        commits = typing.cast(
-            list[CommitResponse],
-            self._request(f"https://api.github.com/repos/{name}/commits?path={path}&per_page=1").json(),
-        )
+        url = f"https://api.github.com/repos/{name}/commits?path={path}&per_page=1"
+        if self.cooldown > datetime.timedelta():
+            until = (datetime.datetime.now(datetime.UTC) - self.cooldown).strftime("%Y-%m-%dT%H:%M:%SZ")
+            commits = typing.cast(list[CommitResponse], self._request(f"{url}&until={until}").json())
+            if commits:
+                return commits[0]
+        commits = typing.cast(list[CommitResponse], self._request(url).json())
         return commits[0] if commits else None
 
     def _request_commit_id(self, name: str, commit: str) -> CommitResponse:
