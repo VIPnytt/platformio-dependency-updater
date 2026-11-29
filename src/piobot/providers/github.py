@@ -14,6 +14,10 @@ class Asset(typing.TypedDict):
     name: str
 
 
+class Compare(typing.TypedDict):
+    status: str
+
+
 class Commit(typing.TypedDict):
     sha: str
     url: str
@@ -824,9 +828,7 @@ class Resolve:
             latest_date = datetime.datetime.fromisoformat(commit["commit"]["committer"]["date"])
             if datetime.datetime.now(latest_date.tzinfo) - latest_date < self.cooldown:
                 return f"{dependency.option} = {dependency.value}"
-            current = self._request_commit_id(f"{owner}/{repo}", match["commit"])
-            current_date = datetime.datetime.fromisoformat(current["commit"]["committer"]["date"])
-            if latest_date <= current_date:
+            if self._request_compare(f"{owner}/{repo}", match["commit"], commit["sha"])["status"] != "ahead":
                 return f"{dependency.option} = {dependency.value}"
             return models.Result(
                 body="\n".join(
@@ -876,6 +878,15 @@ class Resolve:
         return typing.cast(
             CommitResponse,
             self._request(f"https://api.github.com/repos/{name}/commits/{commit}").json(),
+        )
+
+    def _request_compare(self, name: str, base: str, head: str) -> Compare:
+        """
+        Compare two commits in a GitHub repository.
+        """
+        return typing.cast(
+            Compare,
+            self._request(f"https://api.github.com/repos/{name}/compare/{base}...{head}?per_page=1").json(),
         )
 
     def _request_release(self, name: str, tag: str) -> Release | None:
