@@ -8,7 +8,7 @@ requires-python = ">=3.12"
 dependencies = [
     "gitpython==3.2.1",
     "packaging==26.4",
-    "pygithub==2.10.0",
+    "pygithub==2.11.0",
     "requests==2.34.2",
 ]
 
